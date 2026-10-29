@@ -1,0 +1,68 @@
+
+{% extends "base.html" %}
+
+{% block title %}Create Reader Account | BookHub{% endblock %}
+
+{% block content %}
+
+<section class="bh-auth-section">
+
+    <div class="bh-auth-card">
+
+        <div class="bh-auth-heading">
+            <span class="bh-section-label">JOIN BOOKHUB</span>
+
+            <h1>Create Your Reader Account</h1>
+
+            <p>
+                Discover books, explore nearby libraries,
+                and start your reading journey.
+            </p>
+        </div>
+
+        <form method="POST" class="bh-form">
+
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="bh-error-message">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            {% for field in form %}
+                <div class="bh-form-group">
+
+                    <label for="{{ field.id_for_label }}">
+                        {{ field.label }}
+                    </label>
+
+                    {{ field }}
+
+                    {% if field.errors %}
+                        <div class="bh-error-message">
+                            {{ field.errors }}
+                        </div>
+                    {% endif %}
+
+                </div>
+            {% endfor %}
+
+            <button type="submit" class="bh-form-submit">
+                Create Reader Account
+            </button>
+
+        </form>
+
+        <div class="bh-auth-bottom">
+            <p>
+                Already have an account?
+                <a href="{% url 'login' %}">Login here</a>
+            </p>
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}

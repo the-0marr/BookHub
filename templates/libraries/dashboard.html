@@ -1,0 +1,160 @@
+
+{% extends "base.html" %}
+
+{% block title %}Library Dashboard | BookHub{% endblock %}
+
+{% block content %}
+
+<section class="bh-dashboard">
+
+    <!-- Dashboard Heading -->
+    <div class="bh-dashboard-header">
+        <div>
+            <span class="bh-section-label">LIBRARY MANAGEMENT PORTAL</span>
+            <h1>Welcome to Your Dashboard</h1>
+            <p>Manage your libraries, books and inventory in one place.</p>
+        </div>
+
+        <a href="{% url 'register_library' %}" class="bh-primary-btn">
+            Add Another Library +
+        </a>
+    </div>
+
+
+    <!-- Summary Cards -->
+    <div class="bh-dashboard-stats">
+
+        <div class="bh-stat-card">
+            <span class="bh-stat-icon">▤</span>
+            <div>
+                <p>Registered Libraries</p>
+                <h2>{{ libraries|length }}</h2>
+            </div>
+        </div>
+
+        <div class="bh-stat-card">
+            <span class="bh-stat-icon">📚</span>
+            <div>
+                <p>Book Listings</p>
+                <h2>{{ book_count|default:"0" }}</h2>
+            </div>
+        </div>
+
+        <div class="bh-stat-card">
+            <span class="bh-stat-icon">📦</span>
+            <div>
+                <p>Physical Copies</p>
+                <h2>{{ copy_count|default:"0" }}</h2>
+            </div>
+        </div>
+
+    </div>
+
+
+    <!-- Book Management -->
+    <div class="bh-dashboard-section">
+
+        <span class="bh-section-label">BOOK MANAGEMENT</span>
+        <h2>Manage Your Books</h2>
+
+        <div class="bh-tools-grid">
+
+            <div class="bh-tool-card">
+                <span>📖</span>
+                <h3>Add a Book</h3>
+                <p>Add a new title or use an existing ISBN. List physical books, digital books or both.</p>
+
+                <a href="{% url 'add_book' %}" class="bh-primary-btn">
+                    Add Book
+                </a>
+            </div>
+
+            <div class="bh-tool-card">
+                <span>📦</span>
+                <h3>Book Inventory</h3>
+                <p>View and manage physical copies and availability of your listed books.</p>
+                <small>Inventory management will be available here.</small>
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- Library Information - Compact Section at Bottom -->
+    <div class="bh-dashboard-section bh-library-info-section">
+
+        <div class="bh-dashboard-section-heading">
+            <div>
+                <span class="bh-section-label">YOUR LIBRARIES</span>
+                <h2>Library Information</h2>
+            </div>
+        </div>
+
+        {% if libraries %}
+
+            <div class="bh-library-grid">
+
+                {% for library in libraries %}
+
+                    <article class="bh-library-card bh-library-compact">
+
+                        <div class="bh-library-card-top">
+                            <div class="bh-library-avatar">▤</div>
+                            <span class="bh-status-label">Registered</span>
+                        </div>
+
+                        <h3>{{ library.name }}</h3>
+
+                        <p class="bh-library-location">
+                            {{ library.city }}, {{ library.state }}
+                        </p>
+
+                        <div class="bh-library-details">
+
+                            <p>
+                                <strong>Email</strong>
+                                <span>{{ library.email }}</span>
+                            </p>
+
+                            <p>
+                                <strong>Phone</strong>
+                                <span>{{ library.phone }}</span>
+                            </p>
+
+                            <p>
+                                <strong>Address</strong>
+                                <span>{{ library.address }}</span>
+                            </p>
+
+                            <p>
+                                <strong>Postal Code</strong>
+                                <span>{{ library.postal_code }}</span>
+                            </p>
+
+                        </div>
+
+                    </article>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <div class="bh-empty-state">
+                <h3>No libraries registered yet</h3>
+                <p>Register a library to start adding books to BookHub.</p>
+
+                <a href="{% url 'register_library' %}" class="bh-primary-btn">
+                    Register a Library
+                </a>
+            </div>
+
+        {% endif %}
+
+    </div>
+
+</section>
+
+{% endblock %}

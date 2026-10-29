@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}Login | BookHub{% endblock %}
+
+{% block content %}
+
+<section class="bh-auth-section">
+
+    <div class="bh-auth-card">
+
+        <div class="bh-auth-heading">
+            <span class="bh-section-label">WELCOME BACK</span>
+            <h1>Login to BookHub</h1>
+            <p>Continue your journey into the world of books.</p>
+        </div>
+
+        {% if error %}
+            <div class="bh-error-message">
+                {{ error }}
+            </div>
+        {% endif %}
+
+        <form method="POST" class="bh-form">
+            {% csrf_token %}
+
+            <input type="hidden" name="next" value="{{ request.GET.next }}">
+
+            <div class="bh-form-group">
+                <label for="username">Username</label>
+                <input
+                    type="text"
+                    id="username"
+                    name="username"
+                    placeholder="Enter your username"
+                    required
+                >
+            </div>
+
+            <div class="bh-form-group">
+                <label for="password">Password</label>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    placeholder="Enter your password"
+                    required
+                >
+            </div>
+
+            <button type="submit" class="bh-form-submit">
+                Login to Your Account
+            </button>
+
+        </form>
+
+        <div class="bh-auth-bottom">
+            New to BookHub?
+            <a href="/accounts/register/">Create an account</a>
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}

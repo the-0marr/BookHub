@@ -1,0 +1,166 @@
+
+{% extends "base.html" %}
+
+{% block title %}Add Book | BookHub{% endblock %}
+
+{% block content %}
+
+<section class="bh-dashboard">
+
+    <div class="bh-dashboard-header">
+        <div>
+            <span class="bh-section-label">LIBRARY MANAGEMENT PORTAL</span>
+            <h1>Add a Book</h1>
+            <p>Add a new title to your library's collection.</p>
+        </div>
+
+        <a href="{% url 'library_dashboard' %}" class="bh-primary-btn">
+            Back to Dashboard
+        </a>
+    </div>
+
+    <div class="bh-dashboard-section">
+
+        <form method="POST"
+              enctype="multipart/form-data"
+              class="bh-form">
+
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="bh-error-message">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            <!-- Book Information -->
+            <div>
+                <span class="bh-section-label">STEP 1</span>
+                <h2>Book Information</h2>
+                <p>Enter the details of the book you want to list.</p>
+            </div>
+
+            {% for field in form %}
+                {% if field.name == "title" or field.name == "author" or field.name == "isbn" or field.name == "publisher" or field.name == "category" or field.name == "description" or field.name == "cover_image" %}
+
+                    <div class="bh-form-group">
+                        <label for="{{ field.id_for_label }}">
+                            {{ field.label }}
+                        </label>
+
+                        {{ field }}
+
+                        {% for error in field.errors %}
+                            <small class="bh-error-message">{{ error }}</small>
+                        {% endfor %}
+                    </div>
+
+                {% endif %}
+            {% endfor %}
+
+            <!-- Book Type -->
+            <div>
+                <span class="bh-section-label">STEP 2</span>
+                <h2>Book Type</h2>
+            </div>
+
+            <div class="bh-form-group">
+                <label for="{{ form.book_type.id_for_label }}">
+                    Select Book Type
+                </label>
+                {{ form.book_type }}
+                {% for error in form.book_type.errors %}
+                    <small class="bh-error-message">{{ error }}</small>
+                {% endfor %}
+            </div>
+
+            <!-- Physical Book Details -->
+            <div id="physical-fields">
+
+                <span class="bh-section-label">PHYSICAL BOOK</span>
+                <h2>Physical Book Details</h2>
+
+                {% for field in form %}
+                    {% if field.name == "total_quantity" or field.name == "available_quantity" or field.name == "rental_price" or field.name == "rental_duration_days" %}
+
+                        <div class="bh-form-group">
+                            <label for="{{ field.id_for_label }}">
+                                {{ field.label }}
+                            </label>
+
+                            {{ field }}
+
+                            {% for error in field.errors %}
+                                <small class="bh-error-message">{{ error }}</small>
+                            {% endfor %}
+                        </div>
+
+                    {% endif %}
+                {% endfor %}
+
+            </div>
+
+            <!-- Digital Book Details -->
+            <div id="digital-fields">
+
+                <span class="bh-section-label">DIGITAL BOOK</span>
+                <h2>Digital Book Details</h2>
+
+                {% for field in form %}
+                    {% if field.name == "digital_file" or field.name == "digital_price" or field.name == "license_reference" or field.name == "license_expiry" %}
+
+                        <div class="bh-form-group">
+                            <label for="{{ field.id_for_label }}">
+                                {{ field.label }}
+                            </label>
+
+                            {{ field }}
+
+                            {% for error in field.errors %}
+                                <small class="bh-error-message">{{ error }}</small>
+                            {% endfor %}
+                        </div>
+
+                    {% endif %}
+                {% endfor %}
+
+            </div>
+
+            <button type="submit" class="bh-form-submit">
+                Add Book to My Library
+            </button>
+
+        </form>
+
+    </div>
+
+</section>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const bookType = document.getElementById("id_book_type");
+    const physicalFields = document.getElementById("physical-fields");
+    const digitalFields = document.getElementById("digital-fields");
+
+    function updateBookFields() {
+
+        const selectedType = bookType.value;
+
+        physicalFields.style.display =
+            (selectedType === "PHYSICAL" || selectedType === "BOTH")
+            ? "block" : "none";
+
+        digitalFields.style.display =
+            (selectedType === "DIGITAL" || selectedType === "BOTH")
+            ? "block" : "none";
+    }
+
+    bookType.addEventListener("change", updateBookFields);
+
+    updateBookFields();
+
+});
+</script>
+
+{% endblock %}

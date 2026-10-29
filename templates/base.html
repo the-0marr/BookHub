@@ -1,0 +1,80 @@
+
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}BookHub | Your World of Books{% endblock %}</title>
+
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+
+<body>
+
+    <header class="bh-navbar">
+        <div class="bh-navbar-inner">
+
+            <a href="{% url 'home' %}" class="bh-logo">
+                <span class="bh-logo-icon">B</span>
+                <span>Book<span class="bh-logo-highlight">Hub</span></span>
+            </a>
+
+            <nav class="bh-nav-links">
+                <a href="{% url 'home' %}">Home</a>
+                <a href="{% url 'home' %}#bh-features">Explore</a>
+                <a href="{% url 'register_library' %}">For Libraries</a>
+
+                {% if user.is_authenticated %}
+                    <span class="bh-user-name">
+                        Welcome, {{ user.username }}
+                    </span>
+
+                    <form method="POST" action="{% url 'logout' %}" class="bh-logout-form">
+                        {% csrf_token %}
+                        <button type="submit" class="bh-logout-btn">Logout</button>
+                    </form>
+                {% endif %}
+            </nav>
+
+        </div>
+    </header>
+
+    <main>
+        {% block content %}
+        {% endblock %}
+    </main>
+
+    <footer class="bh-footer">
+        <div class="bh-footer-content">
+
+            <div class="bh-footer-brand">
+                <a href="{% url 'home' %}" class="bh-footer-logo">
+                    BookHub<span>.</span>
+                </a>
+
+                <p>
+                    Bringing readers and libraries together,
+                    one book at a time.
+                </p>
+            </div>
+
+            <div class="bh-footer-links">
+                <a href="{% url 'home' %}">Home</a>
+                <a href="{% url 'login' %}">Login</a>
+                <a href="{% url 'register_library' %}">
+                    Register Your Library
+                </a>
+            </div>
+
+        </div>
+
+        <div class="bh-copyright">
+            © 2026 BookHub. All rights reserved.
+        </div>
+    </footer>
+
+</body>
+</html>

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %}Register Your Library | BookHub{% endblock %}
+
+{% block content %}
+
+<section class="bh-auth-section bh-library-register-page">
+
+    <div class="bh-register-card">
+
+        <div class="bh-auth-heading">
+            <span class="bh-section-label">JOIN THE BOOKHUB NETWORK</span>
+            <h1>Register Your Library</h1>
+            <p>
+                Bring your library online and connect your book collection
+                with readers in your area.
+            </p>
+        </div>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="bh-success-message">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <form method="POST"
+              action="{% url 'register_library' %}"
+              class="bh-form">
+
+            {% csrf_token %}
+
+            <div class="bh-form-section">
+                <div class="bh-form-section-heading">
+                    <span class="bh-step-number">01</span>
+                    <div>
+                        <h2>Owner Account</h2>
+                        <p>Create your library administrator account.</p>
+                    </div>
+                </div>
+
+                {{ user_form.as_p }}
+            </div>
+
+            <div class="bh-form-section">
+                <div class="bh-form-section-heading">
+                    <span class="bh-step-number">02</span>
+                    <div>
+                        <h2>Library Information</h2>
+                        <p>Tell readers about your library.</p>
+                    </div>
+                </div>
+
+                {{ library_form.as_p }}
+            </div>
+
+            <button type="submit" class="bh-form-submit">
+                Register My Library
+            </button>
+
+        </form>
+
+        <div class="bh-auth-bottom">
+            Already registered?
+            <a href="{% url 'login' %}">Login here</a>
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}

@@ -1,0 +1,201 @@
+
+{% extends "base.html" %}
+
+{% block title %}BookHub | Discover. Read. Connect.{% endblock %}
+
+{% block content %}
+
+<!-- HERO SECTION -->
+<section class="bh-hero">
+
+    <div class="bh-hero-content">
+
+        <span class="bh-eyebrow">
+            YOUR BOOKS. YOUR LIBRARIES. YOUR WORLD.
+        </span>
+
+        <h1>
+            A World of Books,<br>
+            <span>All in One Place.</span>
+        </h1>
+
+        <p>
+            Discover books from libraries around you.
+            Rent physical books, explore digital textbooks,
+            and find stories worth remembering.
+        </p>
+
+        <div class="bh-hero-actions">
+
+            <a href="{% url 'login' %}" class="bh-primary-btn">
+                Reader Login
+                <span>→</span>
+            </a>
+
+            <a href="{% url 'login' %}" class="bh-outline-btn">
+                Library Login
+            </a>
+
+        </div>
+
+        <div class="bh-hero-note">
+            New to BookHub?
+            <a href="/accounts/register/">Create your reader account</a>
+        </div>
+
+    </div>
+
+    <div class="bh-hero-visual">
+
+        <div class="bh-book-art">
+            <div class="bh-book-cover">
+                <span class="bh-book-small">THE JOY OF</span>
+                <span class="bh-book-large">READING</span>
+                <span class="bh-book-decoration">✦</span>
+                <span class="bh-book-author">A WORLD OF STORIES</span>
+            </div>
+
+            <div class="bh-book-caption">
+                <span>Discover something new</span>
+                <strong>Your next chapter starts here.</strong>
+            </div>
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- INTRODUCTION -->
+<section class="bh-intro">
+
+    <span class="bh-section-label">WELCOME TO BOOKHUB</span>
+
+    <h2>
+        Reading should be<br>
+        <span>accessible to everyone.</span>
+    </h2>
+
+    <p>
+        BookHub connects readers with multiple libraries through
+        one convenient platform. Find a book, compare availability,
+        choose how to receive it, and enjoy reading.
+    </p>
+
+</section>
+
+
+<!-- FEATURES -->
+<section class="bh-features" id="bh-features">
+
+    <div class="bh-section-heading">
+
+        <div>
+            <span class="bh-section-label">WHAT YOU CAN DO</span>
+            <h2>Everything you need to read more.</h2>
+        </div>
+
+        <p>
+            One platform connecting books, readers,
+            and libraries.
+        </p>
+
+    </div>
+
+
+    <div class="bh-feature-grid">
+
+        <article class="bh-feature-card">
+            <div class="bh-feature-icon">⌕</div>
+            <h3>Discover Books</h3>
+            <p>
+                Search by book title, author, ISBN,
+                or category across registered libraries.
+            </p>
+        </article>
+
+
+        <article class="bh-feature-card">
+            <div class="bh-feature-icon">▤</div>
+            <h3>Rent Physical Books</h3>
+            <p>
+                Compare rental prices and availability.
+                Choose home delivery or library pickup.
+            </p>
+        </article>
+
+
+        <article class="bh-feature-card">
+            <div class="bh-feature-icon">▣</div>
+            <h3>Digital Textbooks</h3>
+            <p>
+                Access authorized digital textbooks
+                whenever licensed copies are available.
+            </p>
+        </article>
+
+
+        <article class="bh-feature-card">
+            <div class="bh-feature-icon">✦</div>
+            <h3>Smart Recommendations</h3>
+            <p>
+                Find books suited to your interests
+                and reading history.
+            </p>
+        </article>
+
+    </div>
+
+</section>
+
+
+<!-- LIBRARY OWNER SECTION -->
+<section class="bh-library-section" id="bh-libraries">
+
+    <div class="bh-library-content">
+
+        <span class="bh-section-label">
+            FOR LIBRARY OWNERS
+        </span>
+
+        <h2>
+            Your library deserves<br>
+            a bigger audience.
+        </h2>
+
+        <p>
+            Bring your library online, showcase your collection,
+            manage rentals, and connect with readers in your area.
+        </p>
+
+        <a href="{% url 'register_library' %}" class="bh-primary-btn">
+            Register Your Library
+            <span>→</span>
+        </a>
+
+    </div>
+
+    <div class="bh-library-symbol">
+        <div class="bh-shelf">
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+        <div class="bh-shelf">
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+        <div class="bh-shelf">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+    </div>
+
+</section>
+
+{% endblock %}

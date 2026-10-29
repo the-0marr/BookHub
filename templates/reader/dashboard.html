@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}Reader Dashboard | BookHub{% endblock %}
+
+{% block content %}
+<section class="bh-reader-dashboard">
+
+    <!-- Welcome Section -->
+    <div class="bh-reader-welcome">
+        <div>
+            <span class="bh-section-label">READER SPACE</span>
+            <h1>Welcome back, {{ user.username }}!</h1>
+            <p>Your next favourite book is waiting to be discovered.</p>
+        </div>
+    </div>
+
+    <!-- Search Bar -->
+    <div class="bh-reader-search-section">
+        <form class="bh-reader-search" method="GET" action="{% url 'book_search' %}">
+            <input
+                type="text"
+                name="q"
+                placeholder="Search by title, author, ISBN or category..."
+                aria-label="Search books"
+            >
+            <button type="submit">Search</button>
+        </form>
+    </div>
+
+    <!-- Nearby Libraries -->
+    <div class="bh-nearby-link">
+        <a href="#" class="bh-nearby-link-btn">
+            <span class="bh-nearby-icon">📍</span>
+            <span>Nearby Libraries</span>
+            <span class="bh-nearby-arrow">→</span>
+        </a>
+    </div>
+
+    <!-- Recommended Books -->
+    <div class="bh-recommendations-section">
+
+        <div class="bh-recommendations-heading">
+            <div>
+                <span class="bh-section-label">HANDPICKED FOR YOU</span>
+                <h2>Recommended for You</h2>
+            </div>
+
+            <a href="{% url 'book_search' %}" class="bh-browse-books-link">
+                Browse Books <span>→</span>
+            </a>
+        </div>
+
+        <div class="bh-recommendations-grid">
+
+            <!-- Recommendation cards will be populated from the database -->
+            <div class="bh-recommendation-placeholder">
+                <span>📚</span>
+                <h3>Discover Your Next Read</h3>
+                <p>Explore books from libraries registered on BookHub.</p>
+                <a href="{% url 'book_search' %}" class="bh-primary-btn">
+                    Browse Books
+                </a>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Reader Activities -->
+    <div class="bh-reader-stats">
+
+        <div class="bh-reader-stat-card">
+            <span class="bh-stat-icon">📚</span>
+            <h3>My Rentals</h3>
+            <p>0</p>
+            <span>Active rentals</span>
+        </div>
+
+        <div class="bh-reader-stat-card">
+            <span class="bh-stat-icon">📖</span>
+            <h3>My Digital Books</h3>
+            <p>0</p>
+            <span>Books purchased</span>
+        </div>
+
+        <div class="bh-reader-stat-card">
+            <span class="bh-stat-icon">❤️</span>
+            <h3>My Wishlist</h3>
+            <p>0</p>
+            <span>Saved books</span>
+        </div>
+
+    </div>
+
+</section>
+{% endblock %}
