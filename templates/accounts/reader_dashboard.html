@@ -1,0 +1,48 @@
+
+{% extends "base.html" %}
+
+{% block title %}My Rentals | BookHub{% endblock %}
+
+{% block content %}
+<section class="bh-reader-dashboard">
+
+    <h1>My Rentals</h1>
+    <p>View and track your book rental requests.</p>
+
+    <a href="{% url 'reader_dashboard' %}" class="bh-primary-btn">
+        Back to Dashboard
+    </a>
+
+    {% if rentals %}
+        <div class="bh-recommendations-grid">
+            {% for rental in rentals %}
+                <div class="bh-recommendation-placeholder">
+                    <h3>{{ rental.library_book.book.title }}</h3>
+                    <p>Library: {{ rental.library.name }}</p>
+                    <p>Rental period: {{ rental.rental_duration_days }} days</p>
+                    <p>Rental price: ₹{{ rental.rental_price }}</p>
+                    <p>Fulfilment: {{ rental.get_fulfilment_method_display }}</p>
+                    <p>Status: {{ rental.get_status_display }}</p>
+                    {% if rental.status == "PENDING" %}
+                        <form method="POST" action="{% url 'cancel_rental' rental.id %}">
+                            {% csrf_token %}
+                            <button type="submit"
+                                    onclick="return confirm('Are you sure you want to cancel this rental request?');">
+                                Cancel Request
+                            </button>
+                        </form>
+                    {% endif %}
+                    <p>Payment: {{ rental.get_payment_status_display }}</p>
+                    <p>Requested on: {{ rental.created_at|date:"d M Y, h:i A" }}</p>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p>You haven't requested any rentals yet.</p>
+        <a href="{% url 'book_search' %}" class="bh-primary-btn">
+            Browse Books
+        </a>
+    {% endif %}
+
+</section>
+{% endblock %}

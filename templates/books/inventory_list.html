@@ -1,0 +1,83 @@
+
+{% extends "base.html" %}
+
+{% block title %}Inventory Management | BookHub{% endblock %}
+
+{% block content %}
+<section class="bh-reader-dashboard">
+
+    <h1>Inventory Management</h1>
+    <p>Manage books and stock across your libraries.</p>
+
+    <a href="{% url 'add_book' %}" class="bh-primary-btn">
+        Add New Book
+    </a>
+
+    <form method="GET">
+        <label for="library">Select Library</label>
+        <select name="library" id="library" onchange="this.form.submit()">
+            {% for library in libraries %}
+                <option value="{{ library.id }}"
+                    {% if selected_library.id == library.id %}selected{% endif %}>
+                    {{ library.name }}
+                </option>
+            {% endfor %}
+        </select>
+    </form>
+
+    {% if selected_library %}
+        <h2>{{ selected_library.name }}</h2>
+
+        {% for item in inventory %}
+            <div class="bh-recommendation-placeholder">
+
+                <h3>{{ item.book.title }}</h3>
+                <p>Author: {{ item.book.author }}</p>
+                <p>ISBN: {{ item.book.isbn }}</p>
+                <p>Total copies: {{ item.total_quantity }}</p>
+                <p>Available copies: {{ item.available_quantity }}</p>
+                <p>Rental price: ₹{{ item.rental_price }}</p>
+                <p>Rental duration: {{ item.rental_duration_days }} days</p>
+
+                <form method="POST"
+                      action="{% url 'edit_inventory' item.id %}">
+                    {% csrf_token %}
+
+                    <label>Total copies</label>
+                    <input type="number" name="total_quantity"
+                           min="1" value="{{ item.total_quantity }}" required>
+
+                    <label>Available copies</label>
+                    <input type="number" name="available_quantity"
+                           min="0" value="{{ item.available_quantity }}" required>
+
+                    <label>Rental price</label>
+                    <input type="number" name="rental_price"
+                           min="0" step="0.01"
+                           value="{{ item.rental_price }}" required>
+
+                    <label>Rental duration (days)</label>
+                    <input type="number" name="rental_duration_days"
+                           min="1" value="{{ item.rental_duration_days }}" required>
+
+                    <button type="submit">Save Changes</button>
+                </form>
+
+                <form method="POST"
+                      action="{% url 'delete_inventory' item.id %}"
+                      onsubmit="return confirm('Remove this book listing?');">
+                    {% csrf_token %}
+                    <button type="submit">Remove Listing</button>
+                </form>
+
+            </div>
+        {% empty %}
+            <p>No physical books in this library yet.</p>
+        {% endfor %}
+
+    {% else %}
+        <p>You have not registered a library yet.</p>
+    {% endif %}
+
+</section>
+{% endblock %}

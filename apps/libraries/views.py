@@ -6,8 +6,9 @@ from django.contrib.auth.decorators import login_required
 from django.http import HttpResponseForbidden
 from .models import Library
 
+
 from .forms import LibraryOwnerCreationForm, LibraryForm
-from apps.books.models import LibraryBook
+from apps.books.models import LibraryBook, Rental
 
 
 User = get_user_model()
@@ -62,12 +63,20 @@ def library_dashboard(request):
 
     inventory = LibraryBook.objects.filter(library__in=libraries)
 
+    rental_requests = Rental.objects.filter(
+        library__in=libraries
+    ).select_related(
+        "reader", "library", "library_book__book"
+    ).order_by("-created_at")
+
     context = {
         "libraries": libraries,
         "book_count": inventory.count(),
         "copy_count": sum(
             item.total_quantity for item in inventory
         ),
+        "rental_requests": rental_requests,
+        "pending_rental_count": rental_requests.count(),
     }
 
     return render(

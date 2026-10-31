@@ -76,10 +76,13 @@
         </div>
 
         <div class="bh-reader-stat-card">
-            <span class="bh-stat-icon">📖</span>
-            <h3>My Digital Books</h3>
-            <p>0</p>
-            <span>Books purchased</span>
+            <span class="bh-stat-icon">📚</span>
+            <h3>My Rentals</h3>
+            <p>{{ active_rental_count }}</p>
+            <span>Active rentals</span>
+            <a href="{% url 'reader_rentals' %}" class="bh-primary-btn">
+                View My Rentals
+            </a>
         </div>
 
         <div class="bh-reader-stat-card">

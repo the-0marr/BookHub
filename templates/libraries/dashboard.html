@@ -73,7 +73,10 @@
                 <span>📦</span>
                 <h3>Book Inventory</h3>
                 <p>View and manage physical copies and availability of your listed books.</p>
-                <small>Inventory management will be available here.</small>
+
+                <a href="{% url 'inventory_list' %}" class="bh-primary-btn">
+                    Manage Inventory
+                </a>
             </div>
 
         </div>
@@ -149,6 +152,79 @@
                 <a href="{% url 'register_library' %}" class="bh-primary-btn">
                     Register a Library
                 </a>
+            </div>
+
+        {% endif %}
+
+    </div>
+
+        <!-- Incoming Rental Requests -->
+    <div class="bh-dashboard-section">
+
+        <span class="bh-section-label">RENTAL MANAGEMENT</span>
+        <h2>Incoming Rental Requests</h2>
+
+        <p>
+            You have {{ pending_rental_count }} pending rental request{{ pending_rental_count|pluralize }}.
+        </p>
+
+        {% if rental_requests %}
+
+            <div class="bh-library-grid">
+
+                {% for rental in rental_requests %}
+
+                    <article class="bh-library-card">
+
+                        <h3>{{ rental.library_book.book.title }}</h3>
+
+                        <p><strong>Reader:</strong> {{ rental.reader_name }}</p>
+                        <p><strong>Mobile:</strong> {{ rental.reader_mobile }}</p>
+                        <p><strong>Library:</strong> {{ rental.library.name }}</p>
+                        <p><strong>Fulfilment:</strong> {{ rental.get_fulfilment_method_display }}</p>
+                        <p><strong>Requested date:</strong> {{ rental.requested_datetime|date:"d M Y" }}</p>
+                        <p><strong>Time slot:</strong> {{ rental.requested_time_slot }}</p>
+
+                        {% if rental.fulfilment_method == "DELIVERY" %}
+                            <p><strong>Delivery address:</strong> {{ rental.delivery_address }}</p>
+                        {% endif %}
+
+                        <p><strong>Rental price:</strong> ₹{{ rental.rental_price }}</p>
+
+                        <span class="bh-status-label">Pending</span>
+                        <div class="bh-rental-actions">
+
+                            <form method="POST"
+                                action="{% url 'accept_rental' rental.id %}">
+                                {% csrf_token %}
+                                <button type="submit" class="bh-primary-btn">
+                                    Accept Request
+                                </button>
+                            </form>
+
+                            <form method="POST"
+                                action="{% url 'reject_rental' rental.id %}">
+                                {% csrf_token %}
+                                <button type="submit"
+                                        class="bh-reject-btn"
+                                        onclick="return confirm('Are you sure you want to reject this rental request?');">
+                                    Reject Request
+                                </button>
+                            </form>
+
+                        </div>
+
+                    </article>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <div class="bh-empty-state">
+                <h3>No pending rental requests</h3>
+                <p>New rental requests from readers will appear here.</p>
             </div>
 
         {% endif %}
