@@ -4,6 +4,7 @@ from django.db import models
 
 from .models import LibraryBook
 
+from apps.libraries.models import Library
 
 class AddBookForm(forms.Form):
 
@@ -25,6 +26,12 @@ class AddBookForm(forms.Form):
         choices=BookType.choices,
         initial=BookType.PHYSICAL
     )
+
+    library = forms.ModelChoiceField(
+    queryset=Library.objects.none(),
+    required=False,
+    empty_label="Select a library"
+)
 
     # Physical inventory
     total_quantity = forms.IntegerField(min_value=1, required=False)
@@ -95,6 +102,20 @@ class AddBookForm(forms.Form):
                 )
 
         return cleaned_data
+
+    def __init__(self, *args, **kwargs):
+        user = kwargs.pop("user", None)
+        super().__init__(*args, **kwargs)
+
+        if user and user.role == "LIBRARY_ADMIN":
+            self.fields["library"].queryset = Library.objects.filter(
+                owner=user
+            )
+
+        if user and user.role == "SUPER_ADMIN":
+            self.fields["book_type"].choices = [
+                ("DIGITAL", "Digital Book")
+            ]
 
 
 class InventoryEditForm(forms.ModelForm):

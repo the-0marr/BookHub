@@ -25,6 +25,16 @@
             <nav class="bh-nav-links">
                 <a href="{% url 'home' %}">Home</a>
                 <a href="{% url 'home' %}#bh-features">Explore</a>
+                <a href="{% url 'digital_marketplace:home' %}">
+                    Digital Books
+                </a>
+
+                {% if user.is_authenticated and user.role == "CUSTOMER" %}
+                    <a href="{% url 'digital_marketplace:my_books' %}">
+                        My Digital Books
+                    </a>
+                {% endif %}
+                
                 <a href="{% url 'register_library' %}">For Libraries</a>
 
                 {% if user.is_authenticated %}
@@ -46,6 +56,9 @@
         {% block content %}
         {% endblock %}
     </main>
+
+    {% block extra_js %}
+    {% endblock %}
 
     <footer class="bh-footer">
         <div class="bh-footer-content">

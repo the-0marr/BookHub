@@ -1,8 +1,10 @@
+
 {% extends "base.html" %}
 
 {% block title %}Reader Dashboard | BookHub{% endblock %}
 
 {% block content %}
+
 <section class="bh-reader-dashboard">
 
     <!-- Welcome Section -->
@@ -27,6 +29,15 @@
         </form>
     </div>
 
+    <!-- My Digital Books -->
+    <div class="bh-nearby-link">
+        <a href="{% url 'digital_marketplace:my_books' %}" class="bh-nearby-link-btn">
+            <span class="bh-nearby-icon">📚</span>
+            <span>My Digital Books</span>
+            <span class="bh-nearby-arrow">→</span>
+        </a>
+    </div>
+
     <!-- Nearby Libraries -->
     <div class="bh-nearby-link">
         <a href="#" class="bh-nearby-link-btn">
@@ -41,8 +52,9 @@
 
         <div class="bh-recommendations-heading">
             <div>
-                <span class="bh-section-label">HANDPICKED FOR YOU</span>
+                <span class="bh-section-label">POWERED BY MACHINE LEARNING</span>
                 <h2>Recommended for You</h2>
+                <p>Books selected based on your reading interests and popular titles.</p>
             </div>
 
             <a href="{% url 'book_search' %}" class="bh-browse-books-link">
@@ -52,47 +64,278 @@
 
         <div class="bh-recommendations-grid">
 
-            <!-- Recommendation cards will be populated from the database -->
-            <div class="bh-recommendation-placeholder">
-                <span>📚</span>
-                <h3>Discover Your Next Read</h3>
-                <p>Explore books from libraries registered on BookHub.</p>
+            {% if recommended_books %}
+
+                {% for book in recommended_books %}
+
+                    <article class="bh-recommendation-placeholder">
+
+                        <!-- Clickable Book Poster -->
+                        <a
+                            href="{% url 'book_search' %}?q={{ book.title|urlencode }}"
+                            style="display:block; text-decoration:none;"
+                            aria-label="Find {{ book.title }}"
+                        >
+
+                            {% if book.cover_image %}
+                                <img
+                                    src="{{ book.cover_image }}"
+                                    alt="Cover of {{ book.title }}"
+                                    loading="lazy"
+                                    style="
+                                        width:100%;
+                                        height:220px;
+                                        object-fit:contain;
+                                        border-radius:10px;
+                                    "
+                                >
+                            {% else %}
+                                <div style="
+                                    height:220px;
+                                    display:flex;
+                                    align-items:center;
+                                    justify-content:center;
+                                    font-size:60px;
+                                ">
+                                    📚
+                                </div>
+                            {% endif %}
+
+                            <!-- Clickable Book Title -->
+                            <h3 style="color:inherit;">
+                                {{ book.title }}
+                            </h3>
+
+                        </a>
+
+                        <p>
+                            <strong>Author:</strong>
+                            {{ book.author }}
+                        </p>
+
+                        <p>
+                            <strong>Category:</strong>
+                            {{ book.category }}
+                        </p>
+
+                        {% if book.description %}
+                            <p>{{ book.description|truncatewords:18 }}</p>
+                        {% endif %}
+
+                        <!-- View Book Button -->
+                        <a
+                            href="{% url 'book_search' %}?q={{ book.title|urlencode }}"
+                            class="bh-primary-btn"
+                        >
+                            View Book →
+                        </a>
+
+                    </article>
+
+                {% endfor %}
+
+            {% else %}
+
+                <div class="bh-recommendation-placeholder">
+                    <span>📚</span>
+                    <h3>Discover Your Next Read</h3>
+                    <p>
+                        No recommendations available yet.
+                        Explore our book collection!
+                    </p>
+
+                    <a href="{% url 'book_search' %}" class="bh-primary-btn">
+                        Browse Books
+                    </a>
+                </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+    <!-- Reader Statistics -->
+    <div class="bh-reader-stats">
+
+        <div class="bh-reader-stat-card">
+            <span class="bh-stat-icon">📚</span>
+            <h3>Total Rentals</h3>
+            <p>{{ rental_count }}</p>
+            <span>All rental requests</span>
+        </div>
+
+        <div class="bh-reader-stat-card">
+            <span class="bh-stat-icon">📖</span>
+            <h3>Active Rentals</h3>
+            <p>{{ active_rental_count }}</p>
+            <span>Currently in progress</span>
+        </div>
+
+        <div class="bh-reader-stat-card">
+            <span class="bh-stat-icon">⏳</span>
+            <h3>Pending Requests</h3>
+            <p>{{ pending_rental_count }}</p>
+            <span>Awaiting library approval</span>
+        </div>
+
+    </div>
+
+    <!-- My Rentals and Rental History -->
+    <div class="bh-recommendations-section">
+
+        <div class="bh-recommendations-heading">
+            <div>
+                <span class="bh-section-label">RENTAL ACTIVITY</span>
+                <h2>My Rentals</h2>
+                <p>Track your rental requests, payments and returns.</p>
+            </div>
+        </div>
+
+        {% if rentals %}
+
+            <div class="bh-recommendations-grid">
+
+                {% for rental in rentals %}
+
+                    <article class="bh-recommendation-placeholder">
+
+                        <h3>{{ rental.library_book.book.title }}</h3>
+
+                        <p>
+                            <strong>Library:</strong>
+                            {{ rental.library.name }}
+                        </p>
+
+                        <p>
+                            <strong>Rental period:</strong>
+                            {{ rental.rental_duration_days }} days
+                        </p>
+
+                        <p>
+                            <strong>Rental price:</strong>
+                            ₹{{ rental.rental_price }}
+                        </p>
+
+                        <p>
+                            <strong>Fulfilment:</strong>
+                            {{ rental.get_fulfilment_method_display }}
+                        </p>
+
+                        <p>
+                            <strong>Requested date:</strong>
+                            {{ rental.requested_datetime|date:"d M Y" }}
+                        </p>
+
+                        <p>
+                            <strong>Time slot:</strong>
+                            {{ rental.requested_time_slot }}
+                        </p>
+
+                        {% if rental.fulfilment_method == "DELIVERY" %}
+                            <p>
+                                <strong>Delivery address:</strong>
+                                {{ rental.delivery_address }}
+                            </p>
+                        {% endif %}
+
+                        <hr>
+
+                        <p>
+                            <strong>Rental Status:</strong>
+                            {{ rental.get_status_display }}
+                        </p>
+
+                        <p>
+                            <strong>Payment Status:</strong>
+
+                            {% if rental.payment_status == "PAID" %}
+                                <span style="color: green; font-weight: bold;">
+                                    {{ rental.get_payment_status_display }}
+                                </span>
+                            {% elif rental.payment_status == "REFUNDED" %}
+                                <span style="color: #b45309; font-weight: bold;">
+                                    {{ rental.get_payment_status_display }}
+                                </span>
+                            {% else %}
+                                <span style="color: #b45309; font-weight: bold;">
+                                    {{ rental.get_payment_status_display }}
+                                </span>
+                            {% endif %}
+                        </p>
+
+                        <p>
+                            <strong>Requested on:</strong>
+                            {{ rental.created_at|date:"d M Y, h:i A" }}
+                        </p>
+
+                        <!-- Cancel Pending or Accepted Rental -->
+                        {% if rental.status == "PENDING" or rental.status == "ACCEPTED" %}
+
+                            <form method="POST"
+                                  action="{% url 'cancel_rental' rental.id %}">
+
+                                {% csrf_token %}
+
+                                <button type="submit"
+                                        class="bh-reject-btn"
+                                        onclick="return confirm('Are you sure you want to cancel this rental?');">
+                                    Cancel Rental
+                                </button>
+
+                            </form>
+
+                        {% endif %}
+
+                        <!-- Request Return for Active Rental -->
+                        {% if rental.status == "ACTIVE" %}
+
+                            <form method="POST"
+                                  action="{% url 'request_rental_return' rental.id %}">
+
+                                {% csrf_token %}
+
+                                <button type="submit"
+                                        class="bh-primary-btn"
+                                        onclick="return confirm('Do you want to request the return of this book?');">
+                                    Request Return
+                                </button>
+
+                            </form>
+
+                        {% endif %}
+
+                        <!-- Return Request Waiting for Library -->
+                        {% if rental.status == "RETURN_REQUESTED" %}
+
+                            <p>
+                                <strong>Return:</strong>
+                                Waiting for library confirmation.
+                            </p>
+
+                        {% endif %}
+
+                    </article>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <div class="bh-empty-state">
+                <h3>No Rentals Yet</h3>
+                <p>You haven't requested any rentals yet.</p>
+
                 <a href="{% url 'book_search' %}" class="bh-primary-btn">
                     Browse Books
                 </a>
             </div>
 
-        </div>
-    </div>
-
-    <!-- Reader Activities -->
-    <div class="bh-reader-stats">
-
-        <div class="bh-reader-stat-card">
-            <span class="bh-stat-icon">📚</span>
-            <h3>My Rentals</h3>
-            <p>0</p>
-            <span>Active rentals</span>
-        </div>
-
-        <div class="bh-reader-stat-card">
-            <span class="bh-stat-icon">📚</span>
-            <h3>My Rentals</h3>
-            <p>{{ active_rental_count }}</p>
-            <span>Active rentals</span>
-            <a href="{% url 'reader_rentals' %}" class="bh-primary-btn">
-                View My Rentals
-            </a>
-        </div>
-
-        <div class="bh-reader-stat-card">
-            <span class="bh-stat-icon">❤️</span>
-            <h3>My Wishlist</h3>
-            <p>0</p>
-            <span>Saved books</span>
-        </div>
+        {% endif %}
 
     </div>
 
 </section>
+
 {% endblock %}

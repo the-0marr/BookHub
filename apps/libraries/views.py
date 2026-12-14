@@ -4,11 +4,13 @@ from django.db import transaction
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponseForbidden
+
+from apps import libraries
 from .models import Library
 
 
 from .forms import LibraryOwnerCreationForm, LibraryForm
-from apps.books.models import LibraryBook, Rental
+from apps.books.models import LibraryBook, Rental, DigitalBook
 
 
 User = get_user_model()
@@ -53,6 +55,7 @@ def register_library(request):
 
     return render(request, "libraries/register.html", context)
 
+
 @login_required
 def library_dashboard(request):
 
@@ -61,22 +64,64 @@ def library_dashboard(request):
 
     libraries = Library.objects.filter(owner=request.user)
 
-    inventory = LibraryBook.objects.filter(library__in=libraries)
+    inventory = LibraryBook.objects.filter(
+        library__in=libraries
+    )
 
-    rental_requests = Rental.objects.filter(
+    inventory_list = inventory.select_related(
+        "book", "library"
+    ).order_by("book__title")
+    digital_inventory = DigitalBook.objects.filter(
+        seller_type=DigitalBook.SellerType.LIBRARY,
         library__in=libraries
     ).select_related(
-        "reader", "library", "library_book__book"
+        "book", "library"
+    ).order_by("book__title")
+
+    # All rental records belonging to the admin's libraries
+    all_rentals = Rental.objects.filter(
+        library__in=libraries
+    ).select_related(
+        "reader",
+        "library",
+        "library_book__book"
     ).order_by("-created_at")
+
+    # Only pending requests requiring admin action
+    pending_rentals = all_rentals.filter(
+        status=Rental.Status.PENDING
+    )
+
+    active_rentals = all_rentals.exclude(
+    status__in=[
+        Rental.Status.REJECTED,
+        Rental.Status.RETURNED,
+        Rental.Status.CANCELLED,
+    ]
+)
 
     context = {
         "libraries": libraries,
+
         "book_count": inventory.count(),
+
+        "inventory_list": inventory_list,
+
         "copy_count": sum(
             item.total_quantity for item in inventory
         ),
-        "rental_requests": rental_requests,
-        "pending_rental_count": rental_requests.count(),
+
+        "rental_requests": active_rentals,
+
+        "rental_history": all_rentals,
+
+        "pending_rental_count": pending_rentals.count(),
+
+        "total_rental_count": all_rentals.count(),
+
+        "digital_book_count": digital_inventory.count(),
+
+        "digital_inventory": digital_inventory,
     }
 
     return render(

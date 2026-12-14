@@ -25,6 +25,7 @@ urlpatterns = [
     path("libraries/", include("apps.libraries.urls")),
     path("accounts/", include("apps.accounts.urls")),
     path("books/", include("apps.books.urls")),
+    path("digital-marketplace/", include("apps.digital_marketplace.urls")),
 
 ]
 

@@ -1,10 +1,10 @@
+
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Search Books | BookHub{% endblock %}
 
 {% block content %}
-
-{% load static %}
 
 <section class="bh-reader-dashboard">
 
@@ -12,10 +12,11 @@
         <div>
             <span class="bh-section-label">BOOK DISCOVERY</span>
             <h1>Find Your Next Book</h1>
-            <p>Explore books available across BookHub libraries.</p>
+            <p>Explore physical and digital books available on BookHub.</p>
         </div>
     </div>
 
+    <!-- Search Bar -->
     <div class="bh-reader-section">
 
         <form class="bh-reader-search"
@@ -26,7 +27,7 @@
                 type="text"
                 name="q"
                 value="{{ query }}"
-                placeholder="Search by title, author or ISBN..."
+                placeholder="Search by title, author, ISBN or category..."
             >
 
             <button type="submit">Search Books</button>
@@ -35,12 +36,12 @@
 
     </div>
 
+    <!-- Search Results -->
     <div class="bh-reader-section">
 
         {% if query %}
 
             <h2>Search Results</h2>
-
             <p>Results for "{{ query }}"</p>
 
             {% if books %}
@@ -91,8 +92,7 @@
 
                         </article>
 
-                        <!-- LIBRARY AVAILABILITY POPUP -->
-
+                        <!-- AVAILABILITY POPUP -->
                         <div
                             class="bh-modal"
                             id="availability-{{ book.id }}"
@@ -133,70 +133,137 @@
 
                                 <div class="bh-modal-libraries">
 
+                                    <!-- PHYSICAL BOOKS -->
+                                    <h3>Physical Book Availability</h3>
+
                                     {% for listing in book.library_listings.all %}
 
-                                        <div class="bh-modal-library-card">
+                                        {% if listing.available_quantity > 0 %}
 
-                                            <h3>
-                                                {{ listing.library.name }}
-                                            </h3>
+                                            <div class="bh-modal-library-card">
 
-                                            <p class="bh-modal-location">
-                                                {{ listing.library.city }},
-                                                {{ listing.library.state }}
-                                            </p>
+                                                <h3>
+                                                    {{ listing.library.name }}
+                                                </h3>
 
-                                            <div class="bh-modal-details">
-
-                                                <p>
-                                                    Available copies:
-                                                    <strong>
-                                                        {{ listing.available_quantity }}
-                                                    </strong>
+                                                <p class="bh-modal-location">
+                                                    {{ listing.library.city }},
+                                                    {{ listing.library.state }}
                                                 </p>
 
-                                                <p>
-                                                    Rental price:
-                                                    <strong>
-                                                        ₹{{ listing.rental_price }}
-                                                    </strong>
-                                                </p>
+                                                <div class="bh-modal-details">
 
-                                                <p>
-                                                    Rental duration:
-                                                    <strong>
-                                                        {{ listing.rental_duration_days }} days
-                                                    </strong>
-                                                </p>
+                                                    <p>
+                                                        Available copies:
+                                                        <strong>
+                                                            {{ listing.available_quantity }}
+                                                        </strong>
+                                                    </p>
+
+                                                    <p>
+                                                        Rental price:
+                                                        <strong>
+                                                            ₹{{ listing.rental_price }}
+                                                        </strong>
+                                                    </p>
+
+                                                    <p>
+                                                        Rental duration:
+                                                        <strong>
+                                                            {{ listing.rental_duration_days }} days
+                                                        </strong>
+                                                    </p>
+
+                                                </div>
+
+                                                <button
+                                                    type="button"
+                                                    class="bh-choose-library-btn"
+                                                    data-listing-id="{{ listing.id }}"
+                                                    data-library-name="{{ listing.library.name }}"
+                                                    onclick="selectLibrary(this)"
+                                                >
+                                                    Choose Library
+                                                </button>
 
                                             </div>
 
-                                            <button
-                                                type="button"
-                                                class="bh-choose-library-btn"
-                                                data-listing-id="{{ listing.id }}"
-                                                data-library-name="{{ listing.library.name }}"
-                                                onclick="selectLibrary(this)"
-                                            >
-                                                Choose Library
-                                            </button>    
-
-                                        </div>
+                                        {% endif %}
 
                                     {% empty %}
 
                                         <div class="bh-empty-state">
-
-                                            <h3>No libraries available</h3>
-
-                                            <p>
-                                                This book is not currently
-                                                listed by any library.
-                                            </p>
-
+                                            <p>No physical library listings available for this book.</p>
                                         </div>
 
                                     {% endfor %}
+
+                                    <!-- DIGITAL BOOKS -->
+                                    <hr>
+
+                                    <h3>Digital Book Availability</h3>
+
+                                    {% if book.available_digital_editions %}
+
+                                        {% for digital_book in book.available_digital_editions %}
+
+                                            <div class="bh-modal-library-card">
+
+                                                <h3>📱 {{ book.title }} — Digital Edition</h3>
+
+                                                <div class="bh-modal-details">
+
+                                                    <p>
+                                                        Seller:
+                                                        <strong>
+                                                            {% if digital_book.seller_type == "BOOKHUB" %}
+                                                                BookHub
+                                                            {% else %}
+                                                                {{ digital_book.library.name }}
+                                                            {% endif %}
+                                                        </strong>
+                                                    </p>
+
+                                                    <p>
+                                                        Price:
+                                                        <strong>
+                                                            ₹{{ digital_book.price }}
+                                                        </strong>
+                                                    </p>
+
+                                                    <p>
+                                                        Format:
+                                                        <strong>Digital Book</strong>
+                                                    </p>
+
+                                                </div>
+
+                                                <a
+                                                    href="{% url 'digital_marketplace:detail' digital_book.id %}"
+                                                    class="bh-primary-btn"
+                                                >
+                                                    View Digital Book
+                                                </a>
+
+                                            </div>
+
+                                        {% endfor %}
+
+                                    {% else %}
+
+                                        <div class="bh-empty-state">
+                                            <p>No digital edition is currently available.</p>
+                                        </div>
+
+                                    {% endif %}
+
+                                    <!-- NO AVAILABILITY -->
+                                    {% if not book.available_digital_editions %}
+
+                                        {% with physical_found=False %}
+                                        {% endwith %}
+
+                                    {% endif %}
 
                                 </div>
 
@@ -215,8 +282,7 @@
                     <h3>No books found</h3>
 
                     <p>
-                        We couldn't find a book matching
-                        "{{ query }}".
+                        We couldn't find a book matching "{{ query }}".
                         Try another title, author or ISBN.
                     </p>
 
@@ -231,7 +297,7 @@
                 <h3>Start discovering books</h3>
 
                 <p>
-                    Enter a book title, author or ISBN
+                    Enter a book title, author, ISBN or category
                     in the search box above.
                 </p>
 
@@ -245,6 +311,5 @@
 
 <script src="{% static 'js/search_results.js' %}"></script>
 <script src="{% static 'js/rental.js' %}"></script>
-
 
 {% endblock %}

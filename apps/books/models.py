@@ -268,3 +268,97 @@ class Rental(models.Model):
 
     def __str__(self):
         return f"{self.library_book.book.title} - {self.reader.username}"
+
+
+class RentalNotification(models.Model):
+
+    recipient = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="rental_notifications"
+    )
+
+    rental = models.ForeignKey(
+        Rental,
+        on_delete=models.CASCADE,
+        related_name="notifications"
+    )
+
+    title = models.CharField(max_length=150)
+
+    message = models.TextField()
+
+    is_read = models.BooleanField(default=False)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.title} - {self.recipient.username}"
+
+
+class DigitalPurchase(models.Model):
+
+    class PaymentStatus(models.TextChoices):
+        PENDING = "PENDING", "Pending"
+        PAID = "PAID", "Paid"
+        FAILED = "FAILED", "Failed"
+        REFUNDED = "REFUNDED", "Refunded"
+
+    reader = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="digital_purchases"
+    )
+
+    digital_book = models.ForeignKey(
+        DigitalBook,
+        on_delete=models.PROTECT,
+        related_name="purchases"
+    )
+
+    # Save the selling price at the time of purchase.
+    purchase_price = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        validators=[MinValueValidator(0)]
+    )
+
+    payment_status = models.CharField(
+        max_length=10,
+        choices=PaymentStatus.choices,
+        default=PaymentStatus.PENDING
+    )
+
+    payment_reference = models.CharField(
+        max_length=100,
+        blank=True
+    )
+
+    purchased_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    paid_at = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True
+    )
+
+    class Meta:
+        ordering = ["-purchased_at"]
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["reader", "digital_book"],
+                name="unique_reader_digital_purchase"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.reader.username} - {self.digital_book.book.title}"

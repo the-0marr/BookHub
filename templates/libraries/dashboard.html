@@ -1,5 +1,6 @@
 
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Library Dashboard | BookHub{% endblock %}
 
@@ -20,7 +21,6 @@
         </a>
     </div>
 
-
     <!-- Summary Cards -->
     <div class="bh-dashboard-stats">
 
@@ -32,14 +32,31 @@
             </div>
         </div>
 
-        <div class="bh-stat-card">
+        <!-- Physical Book Listings -->
+        <div class="bh-stat-card bh-clickable-card"
+             id="bookListingsBtn"
+             style="cursor: pointer;">
+
             <span class="bh-stat-icon">📚</span>
+
             <div>
-                <p>Book Listings</p>
-                <h2>{{ book_count|default:"0" }}</h2>
+                <p>Physical Book Listings</p>
+                <h2>{{ physical_book_count|default:book_count|default:"0" }}</h2>
+                <small>Click to view books ↓</small>
+            </div>
+
+        </div>
+
+        <!-- Digital Book Listings -->
+        <div class="bh-stat-card">
+            <span class="bh-stat-icon">📱</span>
+            <div>
+                <p>Digital Book Listings</p>
+                <h2>{{ digital_book_count|default:"0" }}</h2>
             </div>
         </div>
 
+        <!-- Physical Copies -->
         <div class="bh-stat-card">
             <span class="bh-stat-icon">📦</span>
             <div>
@@ -47,6 +64,76 @@
                 <h2>{{ copy_count|default:"0" }}</h2>
             </div>
         </div>
+
+        <!-- Total Rentals -->
+        <div class="bh-stat-card">
+            <span class="bh-stat-icon">📋</span>
+            <div>
+                <p>Total Rentals</p>
+                <h2>{{ total_rental_count|default:"0" }}</h2>
+            </div>
+        </div>
+
+    </div>
+
+
+    <!-- Expandable Physical Book Listings -->
+    <div id="bookListingsContent"
+         class="bh-dashboard-section"
+         hidden>
+
+        <span class="bh-section-label">YOUR INVENTORY</span>
+        <h2>All Listed Physical Books</h2>
+
+        {% if inventory_list %}
+
+            <div class="bh-library-grid">
+
+                {% for item in inventory_list %}
+
+                    <article class="bh-library-card">
+
+                        <h3>{{ item.book.title }}</h3>
+
+                        <p>
+                            <strong>Author:</strong>
+                            {{ item.book.author }}
+                        </p>
+
+                        <p>
+                            <strong>Library:</strong>
+                            {{ item.library.name }}
+                        </p>
+
+                        <p>
+                            <strong>Total Copies:</strong>
+                            {{ item.total_quantity }}
+                        </p>
+
+                        <p>
+                            <strong>Available Copies:</strong>
+                            {{ item.available_quantity }}
+                        </p>
+
+                        <p>
+                            <strong>Rental Price:</strong>
+                            ₹{{ item.rental_price }}
+                        </p>
+
+                    </article>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <div class="bh-empty-state">
+                <h3>No physical books listed yet</h3>
+                <p>Add physical books to your library inventory to see them here.</p>
+            </div>
+
+        {% endif %}
 
     </div>
 
@@ -84,7 +171,7 @@
     </div>
 
 
-    <!-- Library Information - Compact Section at Bottom -->
+    <!-- Library Information -->
     <div class="bh-dashboard-section bh-library-info-section">
 
         <div class="bh-dashboard-section-heading">
@@ -158,11 +245,12 @@
 
     </div>
 
-        <!-- Incoming Rental Requests -->
+
+    <!-- Rental Management -->
     <div class="bh-dashboard-section">
 
         <span class="bh-section-label">RENTAL MANAGEMENT</span>
-        <h2>Incoming Rental Requests</h2>
+        <h2>Manage Rentals</h2>
 
         <p>
             You have {{ pending_rental_count }} pending rental request{{ pending_rental_count|pluralize }}.
@@ -186,31 +274,120 @@
                         <p><strong>Time slot:</strong> {{ rental.requested_time_slot }}</p>
 
                         {% if rental.fulfilment_method == "DELIVERY" %}
-                            <p><strong>Delivery address:</strong> {{ rental.delivery_address }}</p>
+                            <p>
+                                <strong>Delivery address:</strong>
+                                {{ rental.delivery_address }}
+                            </p>
                         {% endif %}
 
-                        <p><strong>Rental price:</strong> ₹{{ rental.rental_price }}</p>
+                        <p>
+                            <strong>Rental price:</strong>
+                            ₹{{ rental.rental_price }}
+                        </p>
 
-                        <span class="bh-status-label">Pending</span>
+                        <p>
+                            <strong>Current Status:</strong>
+                            {{ rental.get_status_display }}
+                        </p>
+
+                        <p>
+                            <strong>Payment Status:</strong>
+                            {{ rental.get_payment_status_display }}
+                        </p>
+
                         <div class="bh-rental-actions">
 
-                            <form method="POST"
-                                action="{% url 'accept_rental' rental.id %}">
-                                {% csrf_token %}
-                                <button type="submit" class="bh-primary-btn">
-                                    Accept Request
-                                </button>
-                            </form>
+                            {% if rental.status == "PENDING" %}
 
-                            <form method="POST"
-                                action="{% url 'reject_rental' rental.id %}">
-                                {% csrf_token %}
-                                <button type="submit"
-                                        class="bh-reject-btn"
-                                        onclick="return confirm('Are you sure you want to reject this rental request?');">
-                                    Reject Request
-                                </button>
-                            </form>
+                                <form method="POST"
+                                      action="{% url 'accept_rental' rental.id %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="bh-primary-btn">
+                                        Accept Request
+                                    </button>
+                                </form>
+
+                                <form method="POST"
+                                      action="{% url 'reject_rental' rental.id %}">
+                                    {% csrf_token %}
+                                    <button type="submit"
+                                            class="bh-reject-btn"
+                                            onclick="return confirm('Are you sure you want to reject this rental request?');">
+                                        Reject Request
+                                    </button>
+                                </form>
+
+                            {% elif rental.status == "ACCEPTED" %}
+
+                                <form method="POST"
+                                      action="{% url 'dispatch_rental' rental.id %}">
+                                    {% csrf_token %}
+
+                                    <button type="submit" class="bh-primary-btn">
+                                        {% if rental.fulfilment_method == "PICKUP" %}
+                                            Prepare for Collection
+                                        {% else %}
+                                            Dispatch for Delivery
+                                        {% endif %}
+                                    </button>
+                                </form>
+
+                            {% elif rental.status == "READY" %}
+
+                                <form method="POST"
+                                      action="{% url 'confirm_rental_handover' rental.id %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="bh-primary-btn">
+                                        Confirm Collection
+                                    </button>
+                                </form>
+
+                            {% elif rental.status == "OUT_FOR_DELIVERY" %}
+
+                                <form method="POST"
+                                      action="{% url 'confirm_rental_handover' rental.id %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="bh-primary-btn">
+                                        Confirm Delivery
+                                    </button>
+                                </form>
+
+                            {% elif rental.status == "RETURN_REQUESTED" %}
+
+                                <form method="POST"
+                                      action="{% url 'confirm_rental_return' rental.id %}"
+                                      onsubmit="return confirm('Confirm that this book has been returned to the library?');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="bh-primary-btn">
+                                        Confirm Book Returned
+                                    </button>
+                                </form>
+
+                            {% elif rental.status == "ACTIVE" %}
+
+                                <p>The book is currently with the reader.</p>
+
+                            {% endif %}
+
+                            <!-- Payment Management -->
+
+                            {% if rental.payment_status == "PENDING" %}
+                                {% if rental.status == "READY" or rental.status == "OUT_FOR_DELIVERY" or rental.status == "ACTIVE" %}
+
+                                    <form method="POST"
+                                          action="{% url 'mark_rental_paid' rental.id %}"
+                                          onsubmit="return confirm('Have you actually received the payment?');">
+
+                                        {% csrf_token %}
+
+                                        <button type="submit" class="bh-primary-btn">
+                                            Mark as Paid
+                                        </button>
+
+                                    </form>
+
+                                {% endif %}
+                            {% endif %}
 
                         </div>
 
@@ -223,7 +400,7 @@
         {% else %}
 
             <div class="bh-empty-state">
-                <h3>No pending rental requests</h3>
+                <h3>No active rentals</h3>
                 <p>New rental requests from readers will appear here.</p>
             </div>
 
@@ -231,6 +408,108 @@
 
     </div>
 
+
+    <!-- Rental History -->
+    <div class="bh-dashboard-section">
+
+        <span class="bh-section-label">RENTAL RECORDS</span>
+        <h2>Rental History</h2>
+
+        <p>
+            Total rental records: {{ total_rental_count }}
+        </p>
+
+        <button
+            type="button"
+            class="bh-primary-btn"
+            id="rentalHistoryBtn"
+            onclick="toggleRentalHistory()">
+
+            View Rental History
+
+        </button>
+
+        <!-- Hidden Rental History Content -->
+        <div id="rentalHistoryContent" hidden>
+
+            {% if rental_history %}
+
+                <div class="bh-library-grid">
+
+                    {% for rental in rental_history %}
+
+                        <article class="bh-library-card">
+
+                            <h3>{{ rental.library_book.book.title }}</h3>
+
+                            <p>
+                                <strong>Reader:</strong>
+                                {{ rental.reader_name }}
+                            </p>
+
+                            <p>
+                                <strong>Mobile:</strong>
+                                {{ rental.reader_mobile }}
+                            </p>
+
+                            <p>
+                                <strong>Library:</strong>
+                                {{ rental.library.name }}
+                            </p>
+
+                            <p>
+                                <strong>Fulfilment:</strong>
+                                {{ rental.get_fulfilment_method_display }}
+                            </p>
+
+                            <p>
+                                <strong>Rental Date:</strong>
+                                {{ rental.requested_datetime|date:"d M Y" }}
+                            </p>
+
+                            <p>
+                                <strong>Rental Price:</strong>
+                                ₹{{ rental.rental_price }}
+                            </p>
+
+                            <p>
+                                <strong>Rental Status:</strong>
+                                {{ rental.get_status_display }}
+                            </p>
+
+                            <p>
+                                <strong>Payment Status:</strong>
+                                {{ rental.get_payment_status_display }}
+                            </p>
+
+                            <p>
+                                <strong>Created:</strong>
+                                {{ rental.created_at|date:"d M Y, h:i A" }}
+                            </p>
+
+                        </article>
+
+                    {% endfor %}
+
+                </div>
+
+            {% else %}
+
+                <div class="bh-empty-state">
+                    <h3>No rental history available</h3>
+                    <p>Rental records will appear here when readers submit requests.</p>
+                </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
 </section>
 
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/library_dashboard.js' %}"></script>
 {% endblock %}

@@ -1,0 +1,131 @@
+
+{% extends "base.html" %}
+
+{% block title %}{{ digital_book.book.title }} | BookHub{% endblock %}
+
+{% block content %}
+
+<section class="bh-dashboard">
+
+    <div class="bh-dashboard-header">
+        <div>
+            <span class="bh-section-label">DIGITAL BOOK DETAILS</span>
+            <h1>{{ digital_book.book.title }}</h1>
+            <p>Explore this digital edition before purchasing.</p>
+        </div>
+
+        <a href="{% url 'digital_marketplace:home' %}"
+           class="bh-btn bh-btn-secondary">
+            Back to Marketplace
+        </a>
+    </div>
+
+    <div class="bh-dashboard-section">
+
+        <div class="bh-book-detail-layout">
+
+            <div>
+                {% if digital_book.book.cover_image %}
+                    <img
+                        src="{{ digital_book.book.cover_image }}"
+                        alt="{{ digital_book.book.title }}"
+                        class="bh-book-cover"
+                    >
+                {% else %}
+                    <div class="bh-book-cover bh-book-cover-placeholder">
+                        BookHub
+                    </div>
+                {% endif %}
+            </div>
+
+            <div>
+
+                <span class="bh-section-label">DIGITAL EDITION</span>
+
+                <h2>{{ digital_book.book.title }}</h2>
+
+                <p>
+                    <strong>Author:</strong>
+                    {{ digital_book.book.author }}
+                </p>
+
+                <p>
+                    <strong>Publisher:</strong>
+                    {{ digital_book.book.publisher|default:"Not specified" }}
+                </p>
+
+                <p>
+                    <strong>Category:</strong>
+                    {{ digital_book.book.category }}
+                </p>
+
+                <p>
+                    <strong>Description:</strong>
+                    {{ digital_book.book.description|default:"No description available." }}
+                </p>
+
+                <p>
+                    <strong>Seller:</strong>
+
+                    {% if digital_book.seller_type == "BOOKHUB" %}
+                        BookHub
+                    {% else %}
+                        {{ digital_book.library.name }}
+                    {% endif %}
+                </p>
+
+                <h2 class="bh-book-price">
+                    ₹{{ digital_book.price }}
+                </h2>
+
+                {% if user.is_authenticated and user.role == "CUSTOMER" %}
+
+                    {% if already_owned %}
+
+                        <p style="color: green; font-weight: bold;">
+                            ✓ Already Owned
+                        </p>
+
+                        <a
+                            href="{% url 'digital_marketplace:read_book' digital_book.id %}"
+                            class="bh-btn bh-btn-primary"
+                        >
+                            Read Book
+                        </a>
+
+                    {% else %}
+
+                        <form
+                            method="POST"
+                            action="{% url 'digital_marketplace:purchase' digital_book.id %}"
+                        >
+                            {% csrf_token %}
+
+                            <button type="submit" class="bh-btn bh-btn-primary">
+                                Buy Now
+                            </button>
+                        </form>
+
+                    {% endif %}
+
+                {% elif not user.is_authenticated %}
+
+                    <a href="{% url 'login' %}" class="bh-btn bh-btn-primary">
+                        Login to Purchase
+                    </a>
+
+                {% endif %}
+
+                <p>
+                    This is a digital edition available for purchase.
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}

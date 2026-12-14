@@ -1,6 +1,12 @@
 from django.contrib import admin
 
-from .models import Book, LibraryBook, DigitalBook, Rental
+from .models import (
+    Book,
+    LibraryBook,
+    DigitalBook,
+    DigitalPurchase,
+    Rental,
+)
 
 
 @admin.register(Book)
@@ -102,4 +108,35 @@ class RentalAdmin(admin.ModelAdmin):
     readonly_fields = (
         "created_at",
         "updated_at",
+    )
+
+
+@admin.register(DigitalPurchase)
+class DigitalPurchaseAdmin(admin.ModelAdmin):
+
+    list_display = (
+        "id",
+        "reader",
+        "digital_book",
+        "purchase_price",
+        "payment_status",
+        "purchased_at",
+        "paid_at",
+    )
+
+    search_fields = (
+        "reader__username",
+        "digital_book__book__title",
+        "payment_reference",
+    )
+
+    list_filter = (
+        "payment_status",
+        "purchased_at",
+    )
+
+    readonly_fields = (
+        "purchased_at",
+        "updated_at",
+        "paid_at",
     )

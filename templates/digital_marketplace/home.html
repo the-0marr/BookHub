@@ -1,0 +1,150 @@
+
+{% extends "base.html" %}
+
+{% block title %}Digital Books | BookHub{% endblock %}
+
+{% block content %}
+
+<section class="bh-dashboard">
+
+    <!-- Marketplace Hero -->
+    <div class="bh-dashboard-header">
+        <div>
+            <span class="bh-section-label">BOOKHUB DIGITAL LIBRARY</span>
+            <h1>Digital Book Marketplace</h1>
+            <p>Discover your next favourite book and enjoy reading digitally.</p>
+        </div>
+    </div>
+
+    <!-- Search Section -->
+    <div class="bh-dashboard-section">
+
+        <form method="GET" action="{% url 'digital_marketplace:home' %}" class="bh-form">
+
+            <div class="bh-form-group">
+                <label for="marketplace-search">Search Digital Books</label>
+
+                <input
+                    type="text"
+                    id="marketplace-search"
+                    name="q"
+                    value="{{ search_query }}"
+                    placeholder="Search by title, author or category..."
+                >
+            </div>
+
+            <button type="submit" class="bh-btn bh-btn-primary">
+                Search Books
+            </button>
+
+            {% if search_query %}
+                <a href="{% url 'digital_marketplace:home' %}" class="bh-btn bh-btn-secondary">
+                    Clear Search
+                </a>
+            {% endif %}
+
+        </form>
+
+    </div>
+
+    <!-- Digital Books -->
+    <div class="bh-dashboard-section">
+
+        <span class="bh-section-label">EXPLORE COLLECTION</span>
+        <h2>Available Digital Books</h2>
+
+        <p>
+            {% if digital_books %}
+                Discover {{ digital_books|length }} available digital book{{ digital_books|length|pluralize }}.
+            {% else %}
+                No digital books found.
+            {% endif %}
+        </p>
+
+        {% if digital_books %}
+
+            <div class="bh-library-grid">
+
+                {% for digital_book in digital_books %}
+
+                    <article class="bh-library-card">
+
+                        {% if digital_book.book.cover_image %}
+                            <img
+                                src="{{ digital_book.book.cover_image }}"
+                                alt="{{ digital_book.book.title }}"
+                                class="bh-book-cover"
+                            >
+                        {% else %}
+                            <div class="bh-book-cover bh-book-cover-placeholder">
+                                <span>BookHub</span>
+                            </div>
+                        {% endif %}
+
+                        <div class="bh-library-card-content">
+
+                            <span class="bh-section-label">
+                                DIGITAL EDITION
+                            </span>
+
+                            <h3>{{ digital_book.book.title }}</h3>
+
+                            <p>
+                                By {{ digital_book.book.author }}
+                            </p>
+
+                            <p>
+                                Category: {{ digital_book.book.category }}
+                            </p>
+
+                            <div class="bh-book-seller">
+                                {% if digital_book.seller_type == "BOOKHUB" %}
+                                    <span>Sold by BookHub</span>
+                                {% else %}
+                                    <span>
+                                        Sold by {{ digital_book.library.name }}
+                                    </span>
+                                {% endif %}
+                            </div>
+
+                            <div class="bh-book-price">
+                                <strong>₹{{ digital_book.price }}</strong>
+                            </div>
+                            <a
+                                href="{% url 'digital_marketplace:detail' digital_book.id %}"
+                                class="bh-btn bh-btn-primary"
+                            >
+                                View Details
+                            </a>
+
+                        </div>
+
+                    </article>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <div class="bh-empty-state">
+                <h3>No Digital Books Available</h3>
+
+                <p>
+                    {% if search_query %}
+                        We couldn't find any books matching "{{ search_query }}".
+                        Try another search.
+                    {% else %}
+                        Digital books will appear here once they are uploaded
+                        by BookHub or our registered libraries.
+                    {% endif %}
+                </p>
+            </div>
+
+        {% endif %}
+
+    </div>
+
+</section>
+
+{% endblock %}

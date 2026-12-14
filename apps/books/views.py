@@ -5,7 +5,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Q, F, Prefetch
 from django.http import JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
@@ -21,86 +21,94 @@ from .forms import AddBookForm, InventoryEditForm
 
 @login_required
 def add_book(request):
-
+    # Only Library Admins can upload books through the website.
     if request.user.role != "LIBRARY_ADMIN":
         return redirect("home")
 
-    library = get_object_or_404(
-        Library,
-        owner=request.user
-    )
-
     if request.method == "POST":
-
-        form = AddBookForm(request.POST, request.FILES)
+        form = AddBookForm(
+            request.POST,
+            request.FILES,
+            user=request.user
+        )
 
         if form.is_valid():
-
             data = form.cleaned_data
+            library = data.get("library")
 
-            try:
-                with transaction.atomic():
-
-                    book, created = Book.objects.get_or_create(
-                        isbn=data["isbn"],
-                        defaults={
-                            "title": data["title"],
-                            "author": data["author"],
-                            "publisher": data["publisher"],
-                            "category": data["category"],
-                            "description": data["description"],
-                            "cover_image": data["cover_image"],
-                        }
-                    )
-
-                    if data["book_type"] in ("PHYSICAL", "BOTH"):
-
-                        library_book = LibraryBook(
-                            library=library,
-                            book=book,
-                            total_quantity=data["total_quantity"],
-                            available_quantity=data["available_quantity"],
-                            rental_price=data["rental_price"],
-                            rental_duration_days=data["rental_duration_days"],
-                        )
-
-                        library_book.full_clean()
-                        library_book.save()
-
-                    if data["book_type"] in ("DIGITAL", "BOTH"):
-
-                        digital_book = DigitalBook(
-                            book=book,
-                            seller_type=DigitalBook.SellerType.LIBRARY,
-                            library=library,
-                            digital_file=data["digital_file"],
-                            price=data["digital_price"],
-                            license_reference=data["license_reference"],
-                            license_expiry=data["license_expiry"],
-                        )
-
-                        digital_book.full_clean()
-                        digital_book.save()
-
-                messages.success(
-                    request,
-                    "Book successfully added to your library!"
+            # Make sure the selected library belongs to this admin.
+            if not library or library.owner_id != request.user.id:
+                form.add_error(
+                    "library",
+                    "Please select one of your own libraries."
                 )
+            else:
+                try:
+                    with transaction.atomic():
 
-                return redirect("library_dashboard")
+                        book, created = Book.objects.get_or_create(
+                            isbn=data["isbn"],
+                            defaults={
+                                "title": data["title"],
+                                "author": data["author"],
+                                "publisher": data["publisher"],
+                                "category": data["category"],
+                                "description": data["description"],
+                                "cover_image": data["cover_image"],
+                            }
+                        )
 
-            except ValidationError as error:
-                form.add_error(None, error)
+                        # Physical book inventory
+                        if data["book_type"] in ("PHYSICAL", "BOTH"):
+                            library_book = LibraryBook(
+                                library=library,
+                                book=book,
+                                total_quantity=data["total_quantity"],
+                                available_quantity=data["available_quantity"],
+                                rental_price=data["rental_price"],
+                                rental_duration_days=data[
+                                    "rental_duration_days"
+                                ],
+                            )
+                            library_book.full_clean()
+                            library_book.save()
+
+                        # Library-owned digital edition
+                        if data["book_type"] in ("DIGITAL", "BOTH"):
+                            digital_book = DigitalBook(
+                                book=book,
+                                seller_type=DigitalBook.SellerType.LIBRARY,
+                                library=library,
+                                digital_file=data["digital_file"],
+                                price=data["digital_price"],
+                                license_reference=data[
+                                    "license_reference"
+                                ],
+                                license_expiry=data["license_expiry"],
+                            )
+                            digital_book.full_clean()
+                            digital_book.save()
+
+                    messages.success(
+                        request,
+                        "Book successfully uploaded!"
+                    )
+                    return redirect("library_dashboard")
+
+                except ValidationError as error:
+                    form.add_error(None, error)
 
     else:
-        form = AddBookForm()
+        form = AddBookForm(user=request.user)
 
     return render(
         request,
         "books/add_book.html",
-        {"form": form}
+        {
+            "form": form,
+            "user_role": request.user.role,
+        }
     )
-
 
 def book_search(request):
 
@@ -109,12 +117,27 @@ def book_search(request):
     books = Book.objects.none()
 
     if query:
+        today = timezone.localdate()
+
+        available_digital_books = DigitalBook.objects.filter(
+            is_available=True
+        ).filter(
+            Q(license_expiry__isnull=True) |
+            Q(license_expiry__gte=today)
+        )
+
         books = Book.objects.filter(
             Q(title__icontains=query) |
             Q(author__icontains=query) |
-            Q(isbn__icontains=query)
+            Q(isbn__icontains=query) |
+            Q(category__icontains=query)
         ).prefetch_related(
-            "library_listings__library"
+            "library_listings__library",
+            Prefetch(
+                "digital_editions",
+                queryset=available_digital_books,
+                to_attr="available_digital_editions"
+            )
         ).distinct()
 
     context = {
@@ -122,8 +145,11 @@ def book_search(request):
         "query": query,
     }
 
-    return render(request, "books/search_results.html", context)
-
+    return render(
+        request,
+        "books/search_results.html",
+        context
+    )
 
 @login_required
 def create_rental(request):
@@ -289,9 +315,59 @@ def reject_rental(request, rental_id):
         "message": "Rental request rejected."
     })
 
+
 @login_required
 @require_POST
 def cancel_rental(request, rental_id):
+
+    if request.user.role != "CUSTOMER":
+        return redirect("home")
+
+    with transaction.atomic():
+
+        rental = get_object_or_404(
+            Rental.objects.select_for_update(),
+            id=rental_id,
+            reader=request.user,
+            status__in=[
+                Rental.Status.PENDING,
+                Rental.Status.ACCEPTED,
+            ]
+        )
+
+        # Restore inventory if the library had already accepted the rental.
+        if rental.status == Rental.Status.ACCEPTED:
+
+            listing = get_object_or_404(
+                LibraryBook.objects.select_for_update(),
+                id=rental.library_book_id
+            )
+
+            if listing.available_quantity >= listing.total_quantity:
+                messages.error(
+                    request,
+                    "Could not cancel this rental. Please contact the library."
+                )
+                return redirect("reader_dashboard")
+
+            listing.available_quantity += 1
+            listing.save(update_fields=["available_quantity"])
+
+        rental.status = Rental.Status.CANCELLED
+        rental.save(update_fields=["status", "updated_at"])
+
+    messages.success(
+        request,
+        "Your rental request has been cancelled successfully."
+    )
+
+    return redirect("reader_dashboard")
+
+
+@login_required
+@require_POST
+def request_rental_return(request, rental_id):
+
     if request.user.role != "CUSTOMER":
         return redirect("home")
 
@@ -299,18 +375,18 @@ def cancel_rental(request, rental_id):
         Rental,
         id=rental_id,
         reader=request.user,
-        status=Rental.Status.PENDING
+        status=Rental.Status.ACTIVE
     )
 
-    rental.status = Rental.Status.CANCELLED
+    rental.status = Rental.Status.RETURN_REQUESTED
     rental.save(update_fields=["status", "updated_at"])
 
     messages.success(
         request,
-        "Your rental request has been cancelled successfully."
+        "Your return request has been sent to the library."
     )
+    return redirect("reader_dashboard")
 
-    return redirect("reader_rentals")
 
 @login_required
 def inventory_list(request):
@@ -390,3 +466,132 @@ def delete_inventory(request, listing_id):
         )
 
     return redirect(f"/books/inventory/?library={library_id}")
+
+
+@login_required
+@require_POST
+def dispatch_rental(request, rental_id):
+    if request.user.role != "LIBRARY_ADMIN":
+        return redirect("home")
+
+    with transaction.atomic():
+        rental = get_object_or_404(
+            Rental.objects.select_for_update(),
+            id=rental_id,
+            library__owner=request.user,
+            status=Rental.Status.ACCEPTED
+        )
+
+        if rental.fulfilment_method == Rental.FulfilmentMethod.PICKUP:
+            rental.status = Rental.Status.READY
+        else:
+            rental.status = Rental.Status.OUT_FOR_DELIVERY
+
+        rental.save(update_fields=["status", "updated_at"])
+
+    messages.success(request, "Rental is ready for handover.")
+
+    return redirect("library_dashboard")
+
+
+@login_required
+@require_POST
+def confirm_rental_handover(request, rental_id):
+    if request.user.role != "LIBRARY_ADMIN":
+        return redirect("home")
+
+    with transaction.atomic():
+        rental = get_object_or_404(
+            Rental.objects.select_for_update(),
+            id=rental_id,
+            library__owner=request.user
+        )
+
+        if rental.fulfilment_method == Rental.FulfilmentMethod.PICKUP:
+            expected_status = Rental.Status.READY
+        else:
+            expected_status = Rental.Status.OUT_FOR_DELIVERY
+
+        if rental.status != expected_status:
+            messages.error(request, "This rental cannot be confirmed yet.")
+            return redirect("library_dashboard")
+
+        rental.status = Rental.Status.ACTIVE
+        rental.save(update_fields=["status", "updated_at"])
+
+    messages.success(request, "Book handover confirmed.")
+
+    return redirect("library_dashboard")
+
+
+
+@login_required
+@require_POST
+def confirm_rental_return(request, rental_id):
+
+    if request.user.role != "LIBRARY_ADMIN":
+        return redirect("home")
+
+    with transaction.atomic():
+
+        rental = get_object_or_404(
+            Rental.objects.select_for_update(),
+            id=rental_id,
+            library__owner=request.user,
+            status=Rental.Status.RETURN_REQUESTED
+        )
+
+        listing = get_object_or_404(
+            LibraryBook.objects.select_for_update(),
+            id=rental.library_book_id
+        )
+
+        updated = LibraryBook.objects.filter(
+            id=listing.id,
+            available_quantity__lt=F("total_quantity")
+        ).update(
+            available_quantity=F("available_quantity") + 1
+        )
+
+        # Confirm the return even if stock is already at its limit.
+        rental.status = Rental.Status.RETURNED
+        rental.save(update_fields=["status", "updated_at"])
+
+    if updated:
+        messages.success(
+            request,
+            "Book return confirmed and stock updated."
+        )
+    else:
+        messages.warning(
+            request,
+            "Book return confirmed, but stock was already at its maximum."
+        )
+
+    return redirect("library_dashboard")
+
+@login_required
+@require_POST
+def mark_rental_paid(request, rental_id):
+    if request.user.role != "LIBRARY_ADMIN":
+        return redirect("home")
+
+    with transaction.atomic():
+        rental = get_object_or_404(
+            Rental.objects.select_for_update(),
+            id=rental_id,
+            library__owner=request.user,
+            payment_status=Rental.PaymentStatus.PENDING,
+            status__in=[
+                Rental.Status.READY,
+                Rental.Status.OUT_FOR_DELIVERY,
+                Rental.Status.ACTIVE,
+            ]
+        )
+
+        rental.payment_status = Rental.PaymentStatus.PAID
+        rental.save(update_fields=["payment_status", "updated_at"])
+
+    messages.success(request, "Payment marked as received.")
+
+    return redirect("library_dashboard")

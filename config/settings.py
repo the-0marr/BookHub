@@ -43,6 +43,10 @@ INSTALLED_APPS = [
     "apps.core.apps.CoreConfig",
     "apps.libraries.apps.LibrariesConfig",
     "apps.books.apps.BooksConfig",
+    "apps.digital_marketplace.apps.DigitalMarketplaceConfig",
+
+    #Machine Learning
+    "apps.recommendations.apps.RecommendationsConfig",
 ]
 
 MIDDLEWARE = [

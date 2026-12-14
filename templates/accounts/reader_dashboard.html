@@ -4,45 +4,140 @@
 {% block title %}My Rentals | BookHub{% endblock %}
 
 {% block content %}
+
 <section class="bh-reader-dashboard">
 
-    <h1>My Rentals</h1>
-    <p>View and track your book rental requests.</p>
+    <!-- Page Heading -->
+    <div class="bh-reader-welcome">
+        <div>
+            <span class="bh-section-label">READER SPACE</span>
+            <h1>My Rentals</h1>
+            <p>View and track your book rental requests and payments.</p>
+        </div>
+    </div>
 
     <a href="{% url 'reader_dashboard' %}" class="bh-primary-btn">
-        Back to Dashboard
+        ← Back to Dashboard
     </a>
 
     {% if rentals %}
+
         <div class="bh-recommendations-grid">
+
             {% for rental in rentals %}
-                <div class="bh-recommendation-placeholder">
+
+                <article class="bh-recommendation-placeholder">
+
                     <h3>{{ rental.library_book.book.title }}</h3>
-                    <p>Library: {{ rental.library.name }}</p>
-                    <p>Rental period: {{ rental.rental_duration_days }} days</p>
-                    <p>Rental price: ₹{{ rental.rental_price }}</p>
-                    <p>Fulfilment: {{ rental.get_fulfilment_method_display }}</p>
-                    <p>Status: {{ rental.get_status_display }}</p>
+
+                    <p>
+                        <strong>Library:</strong>
+                        {{ rental.library.name }}
+                    </p>
+
+                    <p>
+                        <strong>Rental period:</strong>
+                        {{ rental.rental_duration_days }} days
+                    </p>
+
+                    <p>
+                        <strong>Rental price:</strong>
+                        ₹{{ rental.rental_price }}
+                    </p>
+
+                    <p>
+                        <strong>Fulfilment:</strong>
+                        {{ rental.get_fulfilment_method_display }}
+                    </p>
+
+                    <p>
+                        <strong>Requested date:</strong>
+                        {{ rental.requested_datetime|date:"d M Y" }}
+                    </p>
+
+                    <p>
+                        <strong>Time slot:</strong>
+                        {{ rental.requested_time_slot }}
+                    </p>
+
+                    {% if rental.fulfilment_method == "DELIVERY" %}
+                        <p>
+                            <strong>Delivery address:</strong>
+                            {{ rental.delivery_address }}
+                        </p>
+                    {% endif %}
+
+                    <hr>
+
+                    <!-- Rental Status -->
+                    <p>
+                        <strong>Rental Status:</strong>
+                        {{ rental.get_status_display }}
+                    </p>
+
+                    <!-- Payment Status -->
+                    <p>
+                        <strong>Payment Status:</strong>
+
+                        {% if rental.payment_status == "PAID" %}
+                            <span style="color: green; font-weight: bold;">
+                                {{ rental.get_payment_status_display }}
+                            </span>
+
+                        {% elif rental.payment_status == "REFUNDED" %}
+                            <span style="color: #b45309; font-weight: bold;">
+                                {{ rental.get_payment_status_display }}
+                            </span>
+
+                        {% else %}
+                            <span style="color: #b45309; font-weight: bold;">
+                                {{ rental.get_payment_status_display }}
+                            </span>
+                        {% endif %}
+                    </p>
+
+                    <p>
+                        <strong>Requested on:</strong>
+                        {{ rental.created_at|date:"d M Y, h:i A" }}
+                    </p>
+
+                    <!-- Cancel Pending Rental -->
                     {% if rental.status == "PENDING" %}
-                        <form method="POST" action="{% url 'cancel_rental' rental.id %}">
+
+                        <form method="POST"
+                              action="{% url 'cancel_rental' rental.id %}">
+
                             {% csrf_token %}
+
                             <button type="submit"
+                                    class="bh-reject-btn"
                                     onclick="return confirm('Are you sure you want to cancel this rental request?');">
                                 Cancel Request
                             </button>
+
                         </form>
+
                     {% endif %}
-                    <p>Payment: {{ rental.get_payment_status_display }}</p>
-                    <p>Requested on: {{ rental.created_at|date:"d M Y, h:i A" }}</p>
-                </div>
+
+                </article>
+
             {% endfor %}
+
         </div>
+
     {% else %}
-        <p>You haven't requested any rentals yet.</p>
-        <a href="{% url 'book_search' %}" class="bh-primary-btn">
-            Browse Books
-        </a>
+
+        <div class="bh-empty-state">
+            <h3>No Rentals Yet</h3>
+            <p>You haven't requested any rentals yet.</p>
+
+            <a href="{% url 'book_search' %}" class="bh-primary-btn">
+                Browse Books
+            </a>
+        </div>
+
     {% endif %}
 
 </section>
+
 {% endblock %}

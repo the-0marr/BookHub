@@ -1,0 +1,106 @@
+
+{% extends "base.html" %}
+
+{% block title %}My Digital Books | BookHub{% endblock %}
+
+{% block content %}
+
+<section class="bh-dashboard">
+
+    <div class="bh-dashboard-header">
+        <div>
+            <span class="bh-section-label">READER SPACE</span>
+            <h1>My Digital Books</h1>
+            <p>Your purchased digital collection, all in one place.</p>
+        </div>
+
+        <a href="{% url 'digital_marketplace:home' %}"
+           class="bh-btn bh-btn-secondary">
+            Explore Marketplace
+        </a>
+    </div>
+
+    <div class="bh-dashboard-section">
+
+        <span class="bh-section-label">YOUR COLLECTION</span>
+        <h2>Purchased Books</h2>
+
+        {% if purchases %}
+
+            <div class="bh-library-grid">
+
+                {% for purchase in purchases %}
+
+                    <article class="bh-library-card">
+
+                        {% if purchase.digital_book.book.cover_image %}
+                            <img
+                                src="{{ purchase.digital_book.book.cover_image }}"
+                                alt="{{ purchase.digital_book.book.title }}"
+                                class="bh-book-cover"
+                            >
+                        {% else %}
+                            <div class="bh-book-cover bh-book-cover-placeholder">
+                                BookHub
+                            </div>
+                        {% endif %}
+
+                        <div class="bh-library-card-content">
+
+                            <span class="bh-section-label">
+                                PURCHASED DIGITAL BOOK
+                            </span>
+
+                            <h3>
+                                {{ purchase.digital_book.book.title }}
+                            </h3>
+
+                            <p>
+                                By {{ purchase.digital_book.book.author }}
+                            </p>
+
+                            <p>
+                                Purchased on:
+                                {{ purchase.purchased_at|date:"d M Y" }}
+                            </p>
+
+                            <p class="bh-book-price">
+                                ₹{{ purchase.purchase_price }}
+                            </p>
+
+                            <a href="{% url 'digital_marketplace:read_book' purchase.digital_book.id %}"
+                               class="bh-btn bh-btn-primary">
+                                Read Book
+                            </a>
+
+                        </div>
+
+                    </article>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <div class="bh-empty-state">
+                <h3>No Purchased Books Yet</h3>
+
+                <p>
+                    Your digital purchases will appear here.
+                    Explore the marketplace to discover your next book.
+                </p>
+
+                <a href="{% url 'digital_marketplace:home' %}"
+                   class="bh-btn bh-btn-primary">
+                    Browse Digital Books
+                </a>
+            </div>
+
+        {% endif %}
+
+    </div>
+
+</section>
+
+{% endblock %}

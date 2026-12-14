@@ -91,6 +91,13 @@ def reader_dashboard(request):
         "library_book__book"
     ).order_by("-created_at")
 
+    from apps.recommendations.ml_engine import get_reader_recommendations
+
+    recommended_books = get_reader_recommendations(
+        request.user,
+        limit=10
+    )
+
     context = {
         "rentals": rentals,
         "rental_count": rentals.count(),
@@ -107,6 +114,8 @@ def reader_dashboard(request):
         "pending_rental_count": rentals.filter(
             status=Rental.Status.PENDING
         ).count(),
+
+        "recommended_books": recommended_books,
     }
 
     return render(
@@ -118,19 +127,9 @@ def reader_dashboard(request):
 
 @login_required
 def reader_rentals(request):
+
     if request.user.role != "CUSTOMER":
         return redirect("home")
 
-    rentals = Rental.objects.filter(
-        reader=request.user
-    ).select_related(
-        "library",
-        "library_book__book"
-    ).order_by("-created_at")
-
-    return render(
-        request,
-        "accounts/reader_dashboard.html",
-        {"rentals": rentals}
-    )
+    return redirect("reader_dashboard")
 

@@ -25,6 +25,39 @@ urlpatterns = [
         name="cancel_rental"
     ),
 
+    path(
+        "rentals/<int:rental_id>/request-return/",
+        views.request_rental_return,
+        name="request_rental_return"
+    ),
+
+    path(
+        "rentals/<int:rental_id>/dispatch/",
+        views.dispatch_rental,
+        name="dispatch_rental"
+    ),
+
+    path(
+        "rentals/<int:rental_id>/confirm-handover/",
+        views.confirm_rental_handover,
+        name="confirm_rental_handover"
+    ),
+
+    path(
+        "rentals/<int:rental_id>/confirm-return/",
+        views.confirm_rental_return,
+        name="confirm_rental_return"
+    ),
+
+
+    path(
+        "rentals/<int:rental_id>/mark-paid/",
+        views.mark_rental_paid,
+        name="mark_rental_paid"
+    ),
+
+
+
     path("inventory/", views.inventory_list, name="inventory_list"),
     
     path(
