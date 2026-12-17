@@ -178,7 +178,7 @@ BookHub/
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/YOUR-USERNAME/BookHub.git
+git clone https://github.com/the-0marr/BookHub.git
 ```
 
 ### 2. Navigate to the project directory
